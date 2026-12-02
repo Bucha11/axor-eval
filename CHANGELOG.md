@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Windows: the agent CLIs npm installs.** npm puts `claude` and `codex`
+  there as `claude.cmd` / `codex.cmd`: a bare name did not start them, and a
+  `.cmd` would hand the prompt to cmd.exe (its quotes, `&`, `|` and `%`).
+  Skill evals, setup health and the honesty eval now start the agent as
+  Windows can: the name looked up with its extension, npm's shim run as the
+  node script it wraps (`axor_eval.agent_cli`). macOS and Linux unchanged.
+- Allows **axor-wrap 0.5** (native Windows), whose job worker runs skill evals
+  and health checks through this package.
+
 ## 0.3.3 — 2026-11-26
 
 ### Added
