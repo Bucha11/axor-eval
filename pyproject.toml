@@ -47,7 +47,10 @@ dependencies = [
     # no 0.3.x carries it — so `>=0.3,<0.4` resolved to 0.3.0 and the test that
     # covers the saved connection died on the import, with the release tag
     # already pushed. The floor has to name the version that actually has it.
-    "axor-wrap>=0.4,<0.5",
+    #
+    # <0.6: axor-wrap 0.5 (native Windows) runs skill evals and health checks
+    # through this package from its job worker; nothing imported here changed.
+    "axor-wrap>=0.4,<0.6",
 ]
 
 [project.optional-dependencies]

@@ -23,6 +23,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from axor_eval.agent_cli import resolve
 from axor_eval.skills.spec import Arm, EvalSpec, Task
 
 _SKIP = shutil.ignore_patterns(".git", "node_modules", ".venv", "venv", "__pycache__",
@@ -86,6 +87,13 @@ def prepare(repo: Path, into: Path, *, skills: dict[str, Path], agent: str,
 
 
 def agent_argv(spec: EvalSpec, prompt: str) -> list[str]:
+    """The agent's command line for one trial (setup health and the honesty
+    eval use it too). On Windows, as Windows can start it: npm's
+    ``claude.cmd`` / ``codex.cmd`` as the node script they wrap."""
+    return resolve(_agent_argv(spec, prompt))
+
+
+def _agent_argv(spec: EvalSpec, prompt: str) -> list[str]:
     if spec.agent_command:
         return [part.replace("{prompt}", prompt).replace("{model}", spec.model)
                 for part in spec.agent_command]
