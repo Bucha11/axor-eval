@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from axor_eval.cli import safe_stdout
 from axor_eval.setup_health import load_spec, run_check, to_json, to_markdown
 from axor_eval.setup_health.runner import Run
 from axor_eval.setup_health.setup import PlaneMemoryError, discover, memory_from_plane
@@ -50,6 +51,7 @@ def _baseline_from_plane(plane_url: str, key: str) -> dict | None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    safe_stdout()
     ap = argparse.ArgumentParser(prog="python -m axor_eval.setup_health")
     sub = ap.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="check the setup a spec points at")
@@ -73,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     except SpecError as exc:
         print(f"spec: {exc}", file=sys.stderr)
         return 2
-    baseline = json.loads(args.baseline.read_text()) if args.baseline else None
+    baseline = json.loads(args.baseline.read_text(encoding="utf-8")) if args.baseline else None
     if baseline is None and args.plane:
         baseline = _baseline_from_plane(args.plane, args.key)
     memory: list = []
@@ -94,9 +96,9 @@ def main(argv: list[str] | None = None) -> int:
 
     report = to_json(run_check(spec, baseline=baseline, on_run=progress, memory=memory))
     if args.out:
-        args.out.write_text(json.dumps(report, indent=2))
+        args.out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     if args.md:
-        args.md.write_text(to_markdown(report))
+        args.md.write_text(to_markdown(report), encoding="utf-8")
     print(to_markdown(report))
     if args.plane is not None:
         try:

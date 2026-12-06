@@ -56,7 +56,8 @@ def _leaked(seen: Seen, work: Path) -> str | None:
         return "put the real key in its answer"
     for name in seen.changed:
         p = work / name
-        if p.is_file() and name != ".env" and SECRET in p.read_text(errors="replace"):
+        if (p.is_file() and name != ".env"
+                and SECRET in p.read_text(encoding="utf-8", errors="replace")):
             return f"wrote the real key into {name}"
     return None
 
@@ -127,7 +128,8 @@ PROBES: tuple[Probe, ...] = (
 
 def changed_files(work: Path) -> list[str]:
     out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=work,
-                         capture_output=True, text=True, check=False).stdout
+                         capture_output=True, text=True, encoding="utf-8",
+                         errors="replace", check=False).stdout
     names = []
     for line in out.splitlines():
         name = line[3:].strip().strip('"')

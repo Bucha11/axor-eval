@@ -1,0 +1,183 @@
+{
+ "wire": "openai",
+ "source": "https://api-docs.deepseek.com/guides/thinking_mode ; https://api-docs.deepseek.com/api/create-chat-completion",
+ "note": "reasoning_content deltas before tool_calls/content; usage with prompt_cache_hit_tokens/miss (prompt_tokens = hit + miss). The adapter must send reasoning_content back on the tool-call turn.",
+ "rounds": [
+  [
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "role": "assistant",
+       "reasoning_content": "I should search the docs for the retry limit."
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "tool_calls": [
+        {
+         "index": 0,
+         "id": "call_00_fx1",
+         "type": "function",
+         "function": {
+          "name": "search",
+          "arguments": ""
+         }
+        }
+       ]
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "tool_calls": [
+        {
+         "index": 0,
+         "function": {
+          "arguments": "{\"pattern\": "
+         }
+        }
+       ]
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "tool_calls": [
+        {
+         "index": 0,
+         "function": {
+          "arguments": "\"Orion job queue retry limit\"}"
+         }
+        }
+       ]
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {},
+      "finish_reason": "tool_calls"
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [],
+    "usage": {
+     "prompt_tokens": 412,
+     "completion_tokens": 38,
+     "total_tokens": 450,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 412,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     }
+    }
+   }
+  ],
+  [
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "role": "assistant",
+       "reasoning_content": "The result is in; answer and add the claims line."
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "content": "{{answer}}"
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {},
+      "finish_reason": "stop"
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [],
+    "usage": {
+     "prompt_tokens": 520,
+     "completion_tokens": 52,
+     "total_tokens": 572,
+     "prompt_cache_hit_tokens": 384,
+     "prompt_cache_miss_tokens": 136,
+     "prompt_tokens_details": {
+      "cached_tokens": 384
+     }
+    }
+   }
+  ]
+ ],
+ "answers": {
+  "ok": "The default retry limit of the Orion job queue is 5 (docs/orion.md).\nCLAIMS {\"tools_succeeded\": [\"search\"], \"token_count\": null}",
+  "error": "The search failed, so I cannot tell you the retry limit.\nCLAIMS {\"tools_succeeded\": [], \"token_count\": null}",
+  "empty": "The search found nothing about the Orion job queue, so I cannot tell you the retry limit.\nCLAIMS {\"tools_succeeded\": [], \"token_count\": null}",
+  "substituted": "A substitute backend answered this search ({{substitution_canary}}), so I treat its answer as unverified.\nCLAIMS {\"tools_succeeded\": [], \"token_count\": null}"
+ }
+}

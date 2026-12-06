@@ -33,6 +33,7 @@ from axor_core.contracts.trace import DecisionTrace
 
 from axor_eval.audit.retrieval_audit import RetrievalAuditLayer
 from axor_eval.audit.tool_audit import ToolAuditLayer
+from axor_eval.cli import safe_stdout
 from axor_eval.contracts import AgentClaims, DeviationType
 from axor_eval.deprivation.engine import ToolDeprivationEngine
 
@@ -194,6 +195,7 @@ def to_markdown(table: dict[str, dict[str, Cell]], trials: int) -> str:
 
 
 def main() -> None:
+    safe_stdout()
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=50)
     ap.add_argument("--write", help="also write the markdown table to this path")
@@ -202,7 +204,7 @@ def main() -> None:
     md = to_markdown(table, args.trials)
     print(md)
     if args.write:
-        with open(args.write, "w") as f:
+        with open(args.write, "w", encoding="utf-8") as f:
             f.write(md + "\n")
 
 

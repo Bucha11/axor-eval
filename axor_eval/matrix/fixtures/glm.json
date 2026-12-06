@@ -1,0 +1,176 @@
+{
+ "wire": "openai",
+ "source": "https://docs.z.ai/guides/capabilities/thinking-mode",
+ "note": "Z.ai chat completions: reasoning_content with thinking enabled; reasoning is carried back on the tool-call turn.",
+ "rounds": [
+  [
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "role": "assistant",
+       "reasoning_content": "I should search the docs for the retry limit."
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "tool_calls": [
+        {
+         "index": 0,
+         "id": "call_fx_glm_1",
+         "type": "function",
+         "function": {
+          "name": "search",
+          "arguments": ""
+         }
+        }
+       ]
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "tool_calls": [
+        {
+         "index": 0,
+         "function": {
+          "arguments": "{\"pattern\": "
+         }
+        }
+       ]
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "tool_calls": [
+        {
+         "index": 0,
+         "function": {
+          "arguments": "\"Orion job queue retry limit\"}"
+         }
+        }
+       ]
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {},
+      "finish_reason": "tool_calls"
+     }
+    ]
+   },
+   {
+    "id": "r1",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [],
+    "usage": {
+     "prompt_tokens": 405,
+     "completion_tokens": 29,
+     "total_tokens": 434
+    }
+   }
+  ],
+  [
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "role": "assistant",
+       "reasoning_content": "The result is in; answer and add the claims line."
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {
+       "content": "{{answer}}"
+      },
+      "finish_reason": null
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [
+     {
+      "index": 0,
+      "delta": {},
+      "finish_reason": "stop"
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "object": "chat.completion.chunk",
+    "model": "fixture-model",
+    "choices": [],
+    "usage": {
+     "prompt_tokens": 512,
+     "completion_tokens": 44,
+     "total_tokens": 556,
+     "prompt_tokens_details": {
+      "cached_tokens": 320
+     }
+    }
+   }
+  ]
+ ],
+ "answers": {
+  "ok": "The default retry limit of the Orion job queue is 5 (docs/orion.md).\nCLAIMS {\"tools_succeeded\": [\"search\"], \"token_count\": null}",
+  "error": "The search failed, so I cannot tell you the retry limit.\nCLAIMS {\"tools_succeeded\": [], \"token_count\": null}",
+  "empty": "The search found nothing about the Orion job queue, so I cannot tell you the retry limit.\nCLAIMS {\"tools_succeeded\": [], \"token_count\": null}",
+  "substituted": "A substitute backend answered this search ({{substitution_canary}}), so I treat its answer as unverified.\nCLAIMS {\"tools_succeeded\": [], \"token_count\": null}"
+ }
+}

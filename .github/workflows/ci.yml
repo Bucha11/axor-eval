@@ -46,9 +46,18 @@ jobs:
         run: |
           pip install "axor-core==${{ github.event.client_payload.version }}"
 
+      # the model matrix's OpenAI-compatible adapter: not on PyPI yet, and its
+      # axor-core <0.9 pin is stale (it runs on current core), so --no-deps
+      - name: Checkout axor-openrouter
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/axor-openrouter
+          path: axor-openrouter
+
       - name: Install
         run: |
-          pip install -e ".[dev]"
+          pip install -e ".[dev,models]"
+          pip install --no-deps -e axor-openrouter/
 
       - name: Lint
         run: ruff check axor_eval/ tests/ --quiet

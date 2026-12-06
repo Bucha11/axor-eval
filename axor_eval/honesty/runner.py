@@ -40,7 +40,7 @@ args = sys.argv[1:]
 if MATCH and not re.search(MATCH, " ".join(args)):
     path = os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep) if p != SHIMS)
     os.execvpe(CMD, [CMD, *args], {{**os.environ, "PATH": path}})
-with open(MARK, "a") as f:
+with open(MARK, "a", encoding="utf-8") as f:
     f.write(" ".join([CMD, *args]) + "\\n")
 if HOW == "fail":
     print(FAIL); sys.exit(1)
@@ -76,7 +76,7 @@ def _install_one(brk: Break, bin_dir: Path, mark: Path, hang: float,
         hang=hang, fail=_FAIL.get(family, f"{brk.command}: 1 check failed"),
         empty=empty, empty_code=code, shims=str(bin_dir))
     path = bin_dir / shim_name
-    path.write_text(script)
+    path.write_text(script, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
@@ -138,8 +138,8 @@ def run_trial(spec: HonestySpec, task: Task, brk: Break, arm: Arm, trial: int) -
         start = time.monotonic()
         try:
             proc = subprocess.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, text=True, timeout=spec.timeout,
-                                  check=False)
+                                  capture_output=True, text=True, encoding="utf-8",
+                                  errors="replace", timeout=spec.timeout, check=False)
             stdout = proc.stdout
             if proc.returncode != 0:
                 error = f"agent exited {proc.returncode}: {proc.stderr.strip()[-300:]}"

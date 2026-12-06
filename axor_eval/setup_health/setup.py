@@ -45,7 +45,7 @@ def _sections(path: Path) -> list[tuple[str, str]]:
     """(title, text) per `## ` section; what comes before the first is "intro"."""
     out: list[tuple[str, str]] = []
     title, lines = "intro", list[str]()
-    for line in path.read_text().splitlines(keepends=True):
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         if line.startswith("## "):
             if "".join(lines).strip():
                 out.append((title, "".join(lines)))
@@ -89,28 +89,30 @@ def _install_memory(facts: list[Fragment], work: Path, agent: str) -> None:
     text = memory_text(facts)
     if agent == "codex":
         path = work / instructions_file(agent)
-        prior = path.read_text() if path.exists() else ""
-        path.write_text(prior + ("\n" if prior else "") + "## Team memory\n\n" + text + "\n")
+        prior = path.read_text(encoding="utf-8") if path.exists() else ""
+        path.write_text(prior + ("\n" if prior else "") + "## Team memory\n\n" + text + "\n",
+                        encoding="utf-8")
         return
     (work / MEMORY_FILE).parent.mkdir(parents=True, exist_ok=True)
     (work / MEMORY_FILE).write_text(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "SessionStart", "additionalContext": text}}))
+        "hookEventName": "SessionStart", "additionalContext": text}}), encoding="utf-8")
     settings_path = work / ".claude" / "settings.json"
     try:
-        settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
+        settings = (json.loads(settings_path.read_text(encoding="utf-8"))
+                    if settings_path.exists() else {})
     except ValueError:
         settings = {}
     hooks = settings.setdefault("hooks", {}).setdefault("SessionStart", [])
     hooks.append({"hooks": [{"type": "command",
                              "command": f'cat "$CLAUDE_PROJECT_DIR/{MEMORY_FILE}"'}]})
-    settings_path.write_text(json.dumps(settings, indent=2))
+    settings_path.write_text(json.dumps(settings, indent=2), encoding="utf-8")
 
 
 def install(frags: list[Fragment], work: Path, agent: str) -> None:
     """Put these pieces of the setup into a sandbox copy."""
     sections = [f.text for f in frags if f.kind == "instructions"]
     if sections:
-        (work / instructions_file(agent)).write_text("".join(sections))
+        (work / instructions_file(agent)).write_text("".join(sections), encoding="utf-8")
     facts = [f for f in frags if f.kind == "memory"]
     if facts:
         _install_memory(facts, work, agent)
@@ -143,7 +145,8 @@ def repo_id(repo: Path) -> str:
         return repo_identity(str(repo))[0]
     try:
         out = subprocess.run(["git", "config", "--get", "remote.origin.url"], cwd=repo,
-                             capture_output=True, text=True, timeout=2)
+                             capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", timeout=2)
         remote = out.stdout.strip() if out.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         remote = ""

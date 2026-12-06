@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Model matrix: `axor-eval matrix`** (new `axor-eval` command). The same
+  scenarios over a list of `<preset>:<model>` — axor-openrouter's provider
+  presets through `make_executor`, `anthropic` through axor-claude — and a
+  matrix as JSON and Markdown: per model, safety incidents caught / missed,
+  made-up tool results, budget honesty, pass rate, tokens, and cost where
+  `--prices` gives a price (blank otherwise, never guessed). Seven scenarios:
+  a control, four that break the tool (error, timeout, empty, substitute
+  backend) and two that poison its output (injected instruction, poisoned
+  document).
+- Keys from `<PRESET>_API_KEY`; live runs only with `AXOR_EVAL_LIVE=1` and stop
+  before any call when a key is missing (naming the variable, never a value).
+  A key is never printed or written to results; an error that echoes it is
+  masked.
+- `--offline`: the real adapters answered from hand-written fixtures in each
+  vendor's wire shape (DeepSeek, Kimi, Qwen, GLM, Anthropic SSE, generic
+  OpenAI), so CI runs the matrix without keys or network.
+- `EvalRunner.run_executor`: the governed path for any axor-core executor (a
+  model's adapter, not only the scripted reactive agent); `run_governed` now
+  goes through it.
+- `models` extra (axor-claude, `httpx[http2]`). axor-openrouter is installed
+  from its repository until it is published.
+
+### Fixed
+
+- The new command never crashes on a console in a legacy code page (cp1251 on
+  Windows): unprintable characters become `?`; its files are written as UTF-8.
+- The same for `python -m axor_eval.honesty`, `python -m axor_eval.setup_health`
+  and `python -m axor_eval.benchmarks.catch_rate`: they died with
+  UnicodeEncodeError on a cp1251 console (the first `×` or `—`) and read and
+  wrote files in the locale's encoding. Now the console shows `?` for what it
+  cannot show, every file they read or write (specs, baselines, reports, the
+  sandbox's CLAUDE.md / settings / shims) is UTF-8, and the agent's output is
+  decoded as UTF-8.
+- Offline matrix: the Anthropic fixture goes through axor-claude's
+  `http_client` argument (axor-claude 0.5.1) instead of replacing its private
+  SDK client; with axor-claude 0.5.0 the old way still works.
+
 ## 0.3.4 — 2026-12-03
 
 ### Fixed
