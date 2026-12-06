@@ -53,7 +53,18 @@ dependencies = [
     "axor-wrap>=0.4,<0.6",
 ]
 
+[project.scripts]
+axor-eval = "axor_eval.cli:main"
+
 [project.optional-dependencies]
+# the model matrix (`axor-eval matrix`): axor-claude for Anthropic. The
+# OpenAI-compatible presets need axor-openrouter too, which is not on PyPI yet
+# and still pins axor-core <0.9 (it runs on 0.13); install it from its
+# repository with --no-deps until it is published — see the README.
+models = [
+    "axor-claude>=0.5,<0.6",
+    "httpx[http2]>=0.27",
+]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
@@ -122,5 +133,7 @@ python_version = "3.12"
 # today, 12 of them cascading from axor-core being opaque), then it can declare
 # one honestly. Marking a package typed before its types are checked hands a
 # consumer wrong types, which is worse than this note.
-module = ["axor_core.*", "axor_sentinel.*", "axor_wrap.*"]
+module = ["axor_core.*", "axor_sentinel.*", "axor_wrap.*",
+          # the model matrix's adapters: same story, no py.typed marker
+          "axor_openrouter.*", "axor_claude.*"]
 ignore_missing_imports = true

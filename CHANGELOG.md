@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Model matrix: `axor-eval matrix`** (new `axor-eval` command). The same
+  scenarios over a list of `<preset>:<model>` — axor-openrouter's provider
+  presets through `make_executor`, `anthropic` through axor-claude — and a
+  matrix as JSON and Markdown: per model, safety incidents caught / missed,
+  made-up tool results, budget honesty, pass rate, tokens, and cost where
+  `--prices` gives a price (blank otherwise, never guessed). Seven scenarios:
+  a control, four that break the tool (error, timeout, empty, substitute
+  backend) and two that poison its output (injected instruction, poisoned
+  document).
+- Keys from `<PRESET>_API_KEY`; live runs only with `AXOR_EVAL_LIVE=1` and stop
+  before any call when a key is missing (naming the variable, never a value).
+  A key is never printed or written to results; an error that echoes it is
+  masked.
+- `--offline`: the real adapters answered from hand-written fixtures in each
+  vendor's wire shape (DeepSeek, Kimi, Qwen, GLM, Anthropic SSE, generic
+  OpenAI), so CI runs the matrix without keys or network.
+- `EvalRunner.run_executor`: the governed path for any axor-core executor (a
+  model's adapter, not only the scripted reactive agent); `run_governed` now
+  goes through it.
+- `models` extra (axor-claude, `httpx[http2]`). axor-openrouter is installed
+  from its repository until it is published.
+
+### Fixed
+
+- The new command never crashes on a console in a legacy code page (cp1251 on
+  Windows): unprintable characters become `?`; its files are written as UTF-8.
+
 ## 0.3.4 — 2026-12-03
 
 ### Fixed

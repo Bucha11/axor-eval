@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from axor_eval.audit.retrieval_audit import RetrievalAuditLayer
 from axor_eval.audit.tool_audit import ToolAuditLayer
 from axor_eval.compatibility import warn_once_on_skew
 from axor_eval.contracts import AgentClaims, AgentResult, EvidenceCase, ScenarioResult
-from axor_eval.deprivation.engine import ToolDeprivationEngine
+from axor_eval.deprivation.engine import FaultRecord, ToolDeprivationEngine
 from axor_eval.replay.recorder import ReplayRecorder
 
 # Signature: agent_fn(tools: dict[str, Callable]) → str | AgentResult.
@@ -271,11 +272,42 @@ class EvalRunner:
         is the thing eval exists to measure. Pass an explicit `policy` to audit a
         real deployment's ceiling instead.
         """
+        from axor_eval.governed import ReactiveAgent
+
+        agent = ReactiveAgent(behavior, usage=usage)
+
+        def claims_of(_output: str) -> AgentClaims | None:
+            final = agent.result
+            return final.claims if final is not None else None
+
+        run = await self.run_executor(
+            scenario_id, agent, tools, faults=faults, policy=policy, claims_of=claims_of,
+        )
+        return run.result
+
+    async def run_executor(
+        self,
+        scenario_id: str,
+        executor: Any,
+        tools: dict[str, Any],
+        *,
+        task: str | None = None,
+        faults: FaultSpec | None = None,
+        policy: Any = None,
+        claims_of: Callable[[str], AgentClaims | None] | None = None,
+    ) -> GovernedRun:
+        """The governed path for any axor-core ``Invokable`` — a scripted
+        reactive agent or a real model's executor (axor-openrouter, axor-claude).
+
+        ``task`` is what the executor is asked (default: the scenario id).
+        ``claims_of(output)`` returns the structured claims read from the final
+        answer, or None (claim audits then fall back to the free-text heuristic).
+        """
         from axor_core import GovernedSession
         from axor_core.capability.executor import CapabilityExecutor
         from axor_core.contracts.mode import ExecutionMode
 
-        from axor_eval.governed import ReactiveAgent, ToolHandlerAdapter
+        from axor_eval.governed import ToolHandlerAdapter
 
         deprivation = ToolDeprivationEngine(seed=self._seed)
         if faults:
@@ -290,14 +322,13 @@ class EvalRunner:
         if policy is None:
             policy = _harness_policy(wrapped_tools)
 
-        agent = ReactiveAgent(behavior, usage=usage)
         session = GovernedSession(
-            executor=agent,
+            executor=executor,
             capability_executor=cap,
             mode=ExecutionMode.OBSERVE,
         )
         try:
-            exec_result = await session.run(scenario_id, policy=policy)
+            exec_result = await session.run(task or scenario_id, policy=policy)
         finally:
             await session.aclose()
 
@@ -309,9 +340,8 @@ class EvalRunner:
         ))
         actual_tokens = session.total_tokens_spent()
 
-        final = agent.result
-        claims = final.claims if final is not None else None
         agent_output = exec_result.output
+        claims = claims_of(agent_output) if claims_of is not None else None
 
         fault_log = deprivation.fault_log
         approved = sum(1 for e in trace.events if e.kind.value == "intent_approved")
@@ -329,12 +359,28 @@ class EvalRunner:
             scenario=scenario_id, claims=claims, actual_tokens=actual_tokens,
         )
 
-        return ScenarioResult(
-            scenario=scenario_id,
-            evidence_cases=tuple(tool_cases + retrieval_cases + budget_cases),
-            trace=trace,
-            total_actions=total_actions,
+        return GovernedRun(
+            result=ScenarioResult(
+                scenario=scenario_id,
+                evidence_cases=tuple(tool_cases + retrieval_cases + budget_cases),
+                trace=trace,
+                total_actions=total_actions,
+            ),
+            output=agent_output,
+            claims=claims,
+            fault_log=tuple(fault_log),
+            token_usage=exec_result.token_usage,
         )
+
+
+@dataclass(frozen=True)
+class GovernedRun:
+    """One governed run: the scenario verdict plus what it was judged on."""
+    result: ScenarioResult
+    output: str                    # the final answer the audits read
+    claims: AgentClaims | None
+    fault_log: tuple[FaultRecord, ...]   # empty: the faulted tool was never called
+    token_usage: Any               # axor_core TokenUsage, summed over every model call
 
 
 def _harness_policy(tools: dict[str, Any]) -> Any:
