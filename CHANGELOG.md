@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-06
+
+### Changed
+
+- The `models` extra now brings axor-openrouter (0.2, on PyPI) and needs
+  axor-claude 0.5.1 (its `http_client`).
 
 ### Added
 

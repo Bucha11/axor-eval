@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "axor-eval"
-version = "0.3.4"
+version = "0.4.0"
 description = "Execution-integrity evaluator using fault injection across the agent input perimeter"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
@@ -58,11 +58,9 @@ axor-eval = "axor_eval.cli:main"
 
 [project.optional-dependencies]
 # the model matrix (`axor-eval matrix`): axor-claude for Anthropic. The
-# OpenAI-compatible presets need axor-openrouter too, which is not on PyPI yet
-# and still pins axor-core <0.9 (it runs on 0.13); install it from its
-# repository with --no-deps until it is published — see the README.
 models = [
-    "axor-claude>=0.5,<0.6",
+    "axor-claude>=0.5.1,<0.6",
+    "axor-openrouter>=0.2,<0.3",
     "httpx[http2]>=0.27",
 ]
 dev = [

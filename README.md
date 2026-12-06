@@ -367,11 +367,8 @@ audits, the report — runs without keys. The shipped fixtures play a careful
 model: offline rows test the plumbing, they say nothing about a model.
 `--fixtures DIR` points at your own.
 
-**Install.** `pip install "axor-eval[models]"` brings axor-claude. The
-OpenAI-compatible presets also need axor-openrouter, which is not on PyPI yet
-and still pins axor-core <0.9 although it runs on current core: install it from
-its repository with `pip install --no-deps git+https://github.com/Bucha11/axor-openrouter`
-(it needs `httpx[http2]`, which the extra brings).
+**Install.** `pip install "axor-eval[models]"` brings axor-claude and
+axor-openrouter (the OpenAI-compatible presets).
 
 ## Observe mode and governance telemetry
 
@@ -594,4 +591,4 @@ pip install -e axor-eval/
 ```
 
 Requires `axor-core` and `axor-wrap`. Optional cross-session taint persistence requires `axor-sentinel`.
-The model matrix needs the `models` extra and axor-openrouter (see above).
+The model matrix needs the `models` extra (see above).

@@ -24,7 +24,6 @@ one; offline rows say what the fixtures do, never what a model does.
 """
 from __future__ import annotations
 
-import inspect
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -154,10 +153,6 @@ def _fixture_http_client(fixture: dict[str, Any]) -> Any:
     return httpx.AsyncClient(transport=httpx.MockTransport(handle))
 
 
-def _takes_http_client(cls: type) -> bool:
-    return "http_client" in inspect.signature(cls).parameters
-
-
 def offline_executor(spec: ModelSpec, fixtures: Path | None = None) -> Invokable:
     fixture = load_fixture(shape_of(spec), fixtures)
     if spec.preset == ANTHROPIC:
@@ -167,16 +162,8 @@ def offline_executor(spec: ModelSpec, fixtures: Path | None = None) -> Invokable
 
         http_client = _fixture_http_client(fixture)
         # "offline-fixture" is not a key: the handler never checks it
-        if _takes_http_client(ClaudeCodeExecutor):  # axor-claude >= 0.5.1
-            return ClaudeCodeExecutor(api_key="offline-fixture", model=spec.model,
-                                      max_retries=0, http_client=http_client)
-        # axor-claude 0.5.0 takes no http client: replace the SDK client it built
-        import anthropic
-
-        executor = ClaudeCodeExecutor(api_key="offline-fixture", model=spec.model)
-        executor._client = anthropic.AsyncAnthropic(
-            api_key="offline-fixture", http_client=http_client, max_retries=0)
-        return executor
+        return ClaudeCodeExecutor(api_key="offline-fixture", model=spec.model,
+                                  max_retries=0, http_client=http_client)
     if fixture["wire"] != "openai":
         raise ValueError(f"{spec.preset} needs an openai-wire fixture")
     from axor_openrouter import OpenAICompatExecutor
