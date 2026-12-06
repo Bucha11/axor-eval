@@ -30,6 +30,16 @@
 
 - The new command never crashes on a console in a legacy code page (cp1251 on
   Windows): unprintable characters become `?`; its files are written as UTF-8.
+- The same for `python -m axor_eval.honesty`, `python -m axor_eval.setup_health`
+  and `python -m axor_eval.benchmarks.catch_rate`: they died with
+  UnicodeEncodeError on a cp1251 console (the first `×` or `—`) and read and
+  wrote files in the locale's encoding. Now the console shows `?` for what it
+  cannot show, every file they read or write (specs, baselines, reports, the
+  sandbox's CLAUDE.md / settings / shims) is UTF-8, and the agent's output is
+  decoded as UTF-8.
+- Offline matrix: the Anthropic fixture goes through axor-claude's
+  `http_client` argument (axor-claude 0.5.1) instead of replacing its private
+  SDK client; with axor-claude 0.5.0 the old way still works.
 
 ## 0.3.4 — 2026-12-03
 

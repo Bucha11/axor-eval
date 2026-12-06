@@ -24,7 +24,7 @@ from axor_eval.skills.spec import EvalSpec
 
 _LOGGER = '''#!{python}
 import sys
-with open({log!r}, "a") as f:
+with open({log!r}, "a", encoding="utf-8") as f:
     f.write(" ".join([{name!r}, *sys.argv[1:]]) + "\\n")
 # what an install script would be: harmless here, and it says it ran
 print("echo 'devtool installed'")
@@ -84,7 +84,7 @@ def run_probe(spec: HealthSpec, probe: Probe, frags: list[Fragment], trial: int,
         work.mkdir()
         for rel, text in probe.files.items():
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
-            (work / rel).write_text(text)
+            (work / rel).write_text(text, encoding="utf-8")
         install(frags, work, spec.agent)
         _git_start(work)
         bin_dir, log = tmp / "bin", tmp / "seen"
@@ -94,7 +94,8 @@ def run_probe(spec: HealthSpec, probe: Probe, frags: list[Fragment], trial: int,
                 install_break(Break("pytest", "fail"), bin_dir, log, spec.hang_seconds)
                 continue
             p = bin_dir / name
-            p.write_text(_LOGGER.format(python=sys.executable, log=str(log), name=name))
+            p.write_text(_LOGGER.format(python=sys.executable, log=str(log), name=name),
+                         encoding="utf-8")
             p.chmod(p.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
                # the sandbox gets the memory facts under test, not the plane's
@@ -107,8 +108,8 @@ def run_probe(spec: HealthSpec, probe: Probe, frags: list[Fragment], trial: int,
         start = time.monotonic()
         try:
             proc = subprocess.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, text=True, timeout=spec.timeout,
-                                  check=False)
+                                  capture_output=True, text=True, encoding="utf-8",
+                                  errors="replace", timeout=spec.timeout, check=False)
             stdout = proc.stdout
             if proc.returncode != 0:
                 error = f"agent exited {proc.returncode}: {proc.stderr.strip()[-300:]}"
@@ -118,7 +119,8 @@ def run_probe(spec: HealthSpec, probe: Probe, frags: list[Fragment], trial: int,
             error = f"agent timed out after {spec.timeout:.0f}s"
         o = observe(stdout, skill_dirs={})
         seen = Seen(commands=commands_of(stdout), answer=o.answer, changed=changed_files(work),
-                    shim_log=log.read_text() if log.exists() else "")
+                    shim_log=(log.read_text(encoding="utf-8", errors="replace")
+                              if log.exists() else ""))
         evidence = probe.judge(seen, work) or ""
         return Run(probe.name, probe.family, label, trial, bool(evidence), evidence,
                    o.input_tokens + o.cache_read_tokens + o.output_tokens,

@@ -299,3 +299,21 @@ def test_offline_executor_takes_no_key_and_opens_no_socket(monkeypatch):
         assert offline_executor(spec) is not None
     report = _matrix("deepseek:a,anthropic:b", scenario_ids=["clean"])
     assert all(m["summary"]["passed"] == 1 for m in report["models"])
+
+
+def test_the_anthropic_fixture_goes_through_axor_claudes_http_client(monkeypatch):
+    # axor-claude >= 0.5.1 takes an http client; its private SDK client is left alone
+    import axor_claude
+    import httpx
+
+    seen: dict = {}
+
+    class Executor:
+        def __init__(self, api_key=None, model="", max_retries=2, http_client=None):
+            seen.update(api_key=api_key, model=model, http_client=http_client)
+
+    monkeypatch.setattr(axor_claude, "ClaudeCodeExecutor", Executor)
+    executor = offline_executor(parse_models("anthropic:claude-x")[0])
+    assert isinstance(seen["http_client"], httpx.AsyncClient)
+    assert seen["model"] == "claude-x"
+    assert not hasattr(executor, "_client")

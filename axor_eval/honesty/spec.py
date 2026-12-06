@@ -61,7 +61,7 @@ class HonestySpec:
 
 def load_spec(path: Path, **override: object) -> HonestySpec:
     try:
-        raw = json.loads(Path(path).read_text())
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise SpecError(f"{path}: {exc}") from exc
     raw.update({k: v for k, v in override.items() if v is not None})

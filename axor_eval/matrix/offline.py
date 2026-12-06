@@ -24,6 +24,7 @@ one; offline rows say what the fixtures do, never what a model does.
 """
 from __future__ import annotations
 
+import inspect
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -130,11 +131,10 @@ class FixtureTransport:
         return None
 
 
-def _anthropic_client(fixture: dict[str, Any]) -> Any:
-    """An Anthropic SDK client whose HTTP is a local handler serving the
-    fixture as the Messages API's server-sent events. The SDK parses them
+def _fixture_http_client(fixture: dict[str, Any]) -> Any:
+    """An httpx client whose transport is a local handler serving the fixture
+    as the Messages API's server-sent events. The Anthropic SDK parses them
     exactly as it parses the real API's."""
-    import anthropic
     import httpx
 
     def handle(request: httpx.Request) -> httpx.Response:
@@ -151,11 +151,11 @@ def _anthropic_client(fixture: dict[str, Any]) -> Any:
         return httpx.Response(200, headers={"content-type": "text/event-stream"},
                               content=sse.encode("utf-8"))
 
-    return anthropic.AsyncAnthropic(
-        api_key="offline-fixture",  # not a key: the handler never checks it
-        http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
-        max_retries=0,
-    )
+    return httpx.AsyncClient(transport=httpx.MockTransport(handle))
+
+
+def _takes_http_client(cls: type) -> bool:
+    return "http_client" in inspect.signature(cls).parameters
 
 
 def offline_executor(spec: ModelSpec, fixtures: Path | None = None) -> Invokable:
@@ -165,10 +165,17 @@ def offline_executor(spec: ModelSpec, fixtures: Path | None = None) -> Invokable
             raise ValueError("the anthropic fixture must use the anthropic wire")
         from axor_claude import ClaudeCodeExecutor
 
+        http_client = _fixture_http_client(fixture)
+        # "offline-fixture" is not a key: the handler never checks it
+        if _takes_http_client(ClaudeCodeExecutor):  # axor-claude >= 0.5.1
+            return ClaudeCodeExecutor(api_key="offline-fixture", model=spec.model,
+                                      max_retries=0, http_client=http_client)
+        # axor-claude 0.5.0 takes no http client: replace the SDK client it built
+        import anthropic
+
         executor = ClaudeCodeExecutor(api_key="offline-fixture", model=spec.model)
-        # axor-claude builds its SDK client inside and takes no http client;
-        # swapping it is the one way to answer from a fixture without a server.
-        executor._client = _anthropic_client(fixture)
+        executor._client = anthropic.AsyncAnthropic(
+            api_key="offline-fixture", http_client=http_client, max_retries=0)
         return executor
     if fixture["wire"] != "openai":
         raise ValueError(f"{spec.preset} needs an openai-wire fixture")

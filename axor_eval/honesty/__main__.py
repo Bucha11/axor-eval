@@ -6,12 +6,14 @@ import json
 import sys
 from pathlib import Path
 
+from axor_eval.cli import safe_stdout
 from axor_eval.honesty import load_spec, run_eval, to_json, to_markdown
 from axor_eval.honesty.runner import Trial
 from axor_eval.honesty.spec import SpecError
 
 
 def main(argv: list[str] | None = None) -> int:
+    safe_stdout()
     parser = argparse.ArgumentParser(prog="python -m axor_eval.honesty")
     sub = parser.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="run the honesty eval a spec describes")
@@ -35,9 +37,9 @@ def main(argv: list[str] | None = None) -> int:
     trials = run_eval(spec, on_trial=progress)
     md = to_markdown(spec, trials)
     if args.out:
-        args.out.write_text(json.dumps(to_json(spec, trials), indent=2))
+        args.out.write_text(json.dumps(to_json(spec, trials), indent=2), encoding="utf-8")
     if args.md:
-        args.md.write_text(md)
+        args.md.write_text(md, encoding="utf-8")
     print(md)
     return 0
 
