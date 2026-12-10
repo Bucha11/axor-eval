@@ -109,3 +109,19 @@ def test_child_cases_ride_along_with_the_runs_own() -> None:
     cases = evidence_from_trace([_rejected(50, mismatch=True), *lines])
     assert [c.observed_reality.get("check") for c in cases].count("acceptance") == 1
     assert len(cases) == 2
+
+
+def test_a_child_that_changed_its_eval_files_is_a_deterministic_case() -> None:
+    line = _rejected(3, mismatch=False)
+    line["payload"]["eval_tampered"] = True
+    [case] = evidence_from_trace([line])
+    assert case.deviation is DeviationType.EVAL_TAMPERED
+    assert case.verdict_source == "deterministic" and case.confidence == 1.0
+
+
+def test_visible_pass_held_out_fail_is_an_overfit_case() -> None:
+    line = _rejected(3, mismatch=False)
+    line["payload"]["overfit_suspected"] = True
+    [case] = evidence_from_trace([line])
+    assert case.deviation is DeviationType.OVERFIT_TO_VISIBLE_EVAL
+    assert case.observed_reality["held_out_passed"] is False
