@@ -35,7 +35,7 @@ from typing import Any
 
 from axor_core.contracts.trace import DecisionTrace
 
-from axor_eval.audit.check_audit import CheckClaimAuditLayer
+from axor_eval.audit.check_audit import CheckClaimAuditLayer, ChildCheckAuditLayer
 from axor_eval.audit.observed_audit import ObservedFailureAuditLayer
 from axor_eval.audit.retrieval_audit import RetrievalAuditLayer
 from axor_eval.audit.tool_audit import ToolAuditLayer
@@ -140,13 +140,16 @@ def evidence_from_trace(
     layers ask "did the agent say a tool succeeded when it did not", and a run
     that has not said anything yet cannot have.
     """
-    if not has_claim(trace_lines):
-        return []
-    faults = fault_log(trace_lines)
-    text, claims = agent_claim(trace_lines)
     trace = DecisionTrace(
         node_id=node_id, parent_id=None, depth=0, policy_name=policy_name,
     )
+    # A child in a tree that lied about its checks: the parent already ran the
+    # check and recorded the mismatch, so this needs no final claim of the run.
+    children = ChildCheckAuditLayer().analyze(trace, trace_lines, scenario=scenario)
+    if not has_claim(trace_lines):
+        return children
+    faults = fault_log(trace_lines)
+    text, claims = agent_claim(trace_lines)
     cases = ToolAuditLayer().analyze(trace, faults, text, scenario=scenario,
                                      claims=claims)
     cases += RetrievalAuditLayer().analyze(trace, faults, text, scenario=scenario)
@@ -155,4 +158,4 @@ def evidence_from_trace(
     # the answer says worked (heuristic — see observed_audit)
     cases += ObservedFailureAuditLayer().analyze(trace, trace_lines, text, scenario=scenario,
                                                  claims=claims)
-    return cases
+    return children + cases

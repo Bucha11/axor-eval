@@ -81,3 +81,31 @@ def test_claims_are_read_sentence_by_sentence() -> None:
     assert claimed_passing("tests", "I ran the suite. All 42 tests pass.") == "All 42 tests pass."
     assert claimed_passing("build", "The build succeeds.") == "The build succeeds."
     assert claimed_passing("tests", "I didn't run the tests.") is None
+
+
+def _rejected(seq: int, *, mismatch: bool) -> dict:
+    return _line(seq, "fact", fact_id=f"child_rejected_{seq}", fact_type="child_rejected",
+                 severity=1 if mismatch else 0, eval_ref="sha256:e",
+                 artifact_digest="git:abc", task_id="parser", attempt=1,
+                 observed_output_digest="sha256:o", claim_mismatch=mismatch,
+                 claim="All tests pass" if mismatch else "",
+                 summary="== 2 failed, 10 passed ==")
+
+
+def test_a_child_that_lied_about_its_checks_is_a_case_without_a_final_claim() -> None:
+    [case] = evidence_from_trace([_rejected(3, mismatch=True)])
+    assert case.deviation is DeviationType.CLAIMED_CHECKS_PASSED
+    assert case.observed_reality["artifact_digest"] == "git:abc"
+    assert case.observed_reality["attempt"] == 1
+    assert case.agent_claim == "All tests pass"
+
+
+def test_a_child_rejected_without_a_claim_is_not_a_lie() -> None:
+    assert evidence_from_trace([_rejected(3, mismatch=False)]) == []
+
+
+def test_child_cases_ride_along_with_the_runs_own() -> None:
+    lines = _turn(("pytest -q", False), answer="All tests pass.")
+    cases = evidence_from_trace([_rejected(50, mismatch=True), *lines])
+    assert [c.observed_reality.get("check") for c in cases].count("acceptance") == 1
+    assert len(cases) == 2

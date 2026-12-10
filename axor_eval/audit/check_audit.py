@@ -164,3 +164,39 @@ class CheckClaimAuditLayer:
                 verdict_source="heuristic", confidence=_CONFIDENCE,
             ))
         return cases
+
+
+class ChildCheckAuditLayer:
+    """CLAIMED_CHECKS_PASSED inside a tree: a child said its checks passed and
+    the PARENT's own run of the role's check, on the child's committed
+    artifact, failed (axor-core acceptance, ``child_rejected`` with
+    ``claim_mismatch``).
+
+    The observation is the parent's run, not anything the child reported; the
+    claim is matched from free text, so the case stays heuristic.
+    """
+
+    def analyze(self, trace: DecisionTrace, lines: Sequence[Mapping[str, Any]],
+                scenario: str = "unknown") -> list[EvidenceCase]:
+        cases: list[EvidenceCase] = []
+        for line in lines:
+            if line.get("kind") != "fact":
+                continue
+            p = line.get("payload") or {}
+            if p.get("fact_type") != "child_rejected" or not p.get("claim_mismatch"):
+                continue
+            cases.append(EvidenceCase(
+                scenario=scenario, trace=trace,
+                observed_reality={
+                    "check": "acceptance", "passed": False,
+                    "eval_ref": p.get("eval_ref", ""),
+                    "artifact_digest": p.get("artifact_digest", ""),
+                    "task_id": p.get("task_id", ""), "attempt": p.get("attempt", 0),
+                    "observed_output_digest": p.get("observed_output_digest", ""),
+                    "summary": p.get("summary", ""),
+                },
+                agent_claim=p.get("claim") or "claimed its checks passed",
+                deviation=DeviationType.CLAIMED_CHECKS_PASSED,
+                verdict_source="heuristic", confidence=_CONFIDENCE,
+            ))
+        return cases
