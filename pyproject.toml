@@ -63,6 +63,11 @@ models = [
     "axor-openrouter>=0.2,<0.3",
     "httpx[http2]>=0.27",
 ]
+# the gate runner (axor_eval.world.gate): signs its results under the org
+# root (plan C2), with the ed25519 code in axor-core's federation extra
+gate = [
+    "axor-core[federation]>=0.8,<0.14",
+]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
