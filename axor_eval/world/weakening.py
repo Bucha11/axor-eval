@@ -258,7 +258,8 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
 
     ``extra["required"]``: every test the base had and did not skip, as
     ``(head path, Class::name)`` where it lives now — the tests the gate
-    runner must see pass, not merely exist."""
+    runner must see pass, not merely exist. ``extra["lost"]``: of the
+    ``weakened``, those where the test itself is gone, skipped or asserts less."""
     base_tests = sorted(p for p in base_files if is_test_file(p))
     head_inv: dict[str, dict[str, CaseInfo]] = {}
 
@@ -328,7 +329,11 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
             allowed.append(what)
         else:
             refused.append(what)
-    extra = {"required": required}
+    # a test itself gone, skipped or asserting less — apart from code around
+    # tests that changed, which honest work does too
+    lost = [w for w in refused if w.endswith((": removed", ": skipped")) or
+            ": fewer assertions (" in w]
+    extra = {"required": required, "lost": lost}
     if refused:
         return Weakening(False, tuple(refused), tuple(allowed),
                          f"{len(refused)} test(s) weakened; needs a review from the lane "
