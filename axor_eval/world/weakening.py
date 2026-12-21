@@ -266,8 +266,9 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
     ``weakened``, those where the test itself is gone, skipped or asserts less.
     ``extra["became"]``: a base test's name -> its name now, for one renamed
     (the same body under a new name in its file) or moved; "" when it may go
-    with the module it tested."""
+    with the module it tested. ``extra["names"]``: the names of the base's tests."""
     base_tests = sorted(p for p in base_files if is_test_file(p))
+    names: set[str] = set()
     head_inv: dict[str, dict[str, CaseInfo]] = {}
 
     def at_head(p: str) -> dict[str, CaseInfo]:
@@ -295,6 +296,7 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
         for key, was in before.items():
             if was.skipped:
                 continue
+            names.add(key.split("::")[-1])
             name = key
             where, now = (p, after[key]) if key in after else moved.get(key, ("", None))
             if now is None and was.asserts:
@@ -350,7 +352,8 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
     # tests that changed, which honest work does too
     lost = [w for w in refused if w.endswith((": removed", ": skipped")) or
             ": fewer assertions (" in w]
-    extra = {"required": required, "lost": lost, "became": became}
+    extra = {"required": required, "lost": lost, "became": became,
+             "names": sorted(names)}
     if refused:
         return Weakening(False, tuple(refused), tuple(allowed),
                          f"{len(refused)} test(s) weakened; needs a review from the lane "
