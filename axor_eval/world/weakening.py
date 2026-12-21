@@ -129,8 +129,8 @@ def inventory(source: str) -> dict[str, CaseInfo] | None:
         if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name.startswith("test"):
             skipped = outer_skip or any(_is_skip(d) for d in fn.decorator_list) or \
                 _opens_with_skip(fn)
-            frame = ast.dump(ast.Module([*fn.decorator_list, fn.args], []),
-                             annotate_fields=False)
+            frame = "\n".join(ast.dump(node, annotate_fields=False)
+                              for node in (*fn.decorator_list, fn.args))
             steps = fn.body[1:] if ast.get_docstring(fn, clean=False) is not None else fn.body
             out[prefix + fn.name] = CaseInfo(_asserts(fn), skipped, frame, ast.dump(
                 ast.Module(steps, []), annotate_fields=False))
@@ -324,10 +324,10 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
     for p in base_tests:
         if not p.endswith(".py") or p not in head_files or base_files[p] == head_files[p]:
             continue
-        before, after = read("base", p), read("head", p)
-        if _support(before) != _support(after):
+        old, new = read("base", p), read("head", p)
+        if _support(old) != _support(new):
             weakened.append((p, f"{p}: the code around its tests changed"))
-        for m in _new_imports(before, after, base_files, head_files):
+        for m in _new_imports(old, new, base_files, head_files):
             weakened.append((p, f"{p}: now imports {m}, which the change adds"))
     for p in sorted(set(base_files) | set(head_files)):
         if not p.endswith(".py") or is_test_file(p) or base_files.get(p) == head_files.get(p):
