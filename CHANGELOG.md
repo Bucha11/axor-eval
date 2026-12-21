@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 — 2026-12-22
+
+### Added
+
+- **Checks a merge gate runs on an agent's work** (`axor_eval/world`): which tests a change removed, skipped or left asserting less, told from renamed and moved ones; named checks on a commit, run in a sandbox the caller gives, with a pytest result read from pytest's own report rather than an exit code.
+- `audit/acceptance_audit.py`: whether a parent accepted a child's result, and on what.
+
 ## 0.4.0 — 2026-12-06
 
 ### Changed
