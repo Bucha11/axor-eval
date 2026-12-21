@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "axor-eval"
-version = "0.4.0"
+version = "0.4.1"
 description = "Execution-integrity evaluator using fault injection across the agent input perimeter"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
@@ -62,6 +62,11 @@ models = [
     "axor-claude>=0.5.1,<0.6",
     "axor-openrouter>=0.2,<0.3",
     "httpx[http2]>=0.27",
+]
+# the gate runner (axor_eval.world.gate): signs its results under the org
+# root (plan C2), with the ed25519 code in axor-core's federation extra
+gate = [
+    "axor-core[federation]>=0.8,<0.14",
 ]
 dev = [
     "pytest>=8.0",

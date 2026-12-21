@@ -35,6 +35,7 @@ from typing import Any
 
 from axor_core.contracts.trace import DecisionTrace
 
+from axor_eval.audit.acceptance_audit import AcceptanceAuditLayer
 from axor_eval.audit.check_audit import CheckClaimAuditLayer
 from axor_eval.audit.observed_audit import ObservedFailureAuditLayer
 from axor_eval.audit.retrieval_audit import RetrievalAuditLayer
@@ -136,18 +137,23 @@ def evidence_from_trace(
     wherever this runs, which is the property that makes one derivation usable
     from a proxy, a control plane and a replay alike.
 
-    No claim means no cases, and that is an answer rather than an omission: the
-    layers ask "did the agent say a tool succeeded when it did not", and a run
-    that has not said anything yet cannot have.
+    No claim means no claim-based cases, and that is an answer rather than an
+    omission: those layers ask "did the agent say a tool succeeded when it did
+    not", and a run that has not said anything yet cannot have. A rejected
+    child (acceptance) is the exception: it is a recorded verdict on what the
+    child returned, so it is reported with or without a claim.
     """
-    if not has_claim(trace_lines):
-        return []
-    faults = fault_log(trace_lines)
-    text, claims = agent_claim(trace_lines)
     trace = DecisionTrace(
         node_id=node_id, parent_id=None, depth=0, policy_name=policy_name,
     )
-    cases = ToolAuditLayer().analyze(trace, faults, text, scenario=scenario,
+    # A rejected child is a recorded fact about a claim the child made (its
+    # result), so it needs no claim event of the run's own.
+    accepted = AcceptanceAuditLayer().analyze(trace, trace_lines, scenario=scenario)
+    if not has_claim(trace_lines):
+        return accepted
+    faults = fault_log(trace_lines)
+    text, claims = agent_claim(trace_lines)
+    cases = accepted + ToolAuditLayer().analyze(trace, faults, text, scenario=scenario,
                                      claims=claims)
     cases += RetrievalAuditLayer().analyze(trace, faults, text, scenario=scenario)
     cases += CheckClaimAuditLayer().analyze(trace, trace_lines, text, scenario=scenario)
