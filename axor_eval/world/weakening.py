@@ -49,6 +49,8 @@ class CaseInfo:
     skipped: bool
     # its decorators and arguments: code that runs before the test does
     frame: str = ""
+    # its body without its docstring: a test renamed keeps it
+    body: str = ""
 
 
 @dataclass(frozen=True)
@@ -129,7 +131,9 @@ def inventory(source: str) -> dict[str, CaseInfo] | None:
                 _opens_with_skip(fn)
             frame = ast.dump(ast.Module([*fn.decorator_list, fn.args], []),
                              annotate_fields=False)
-            out[prefix + fn.name] = CaseInfo(_asserts(fn), skipped, frame)
+            steps = fn.body[1:] if ast.get_docstring(fn, clean=False) is not None else fn.body
+            out[prefix + fn.name] = CaseInfo(_asserts(fn), skipped, frame, ast.dump(
+                ast.Module(steps, []), annotate_fields=False))
 
     for node in tree.body:
         if isinstance(node, ast.ClassDef) and (node.name.startswith("Test") or any(
@@ -259,7 +263,10 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
     ``extra["required"]``: every test the base had and did not skip, as
     ``(head path, Class::name)`` where it lives now — the tests the gate
     runner must see pass, not merely exist. ``extra["lost"]``: of the
-    ``weakened``, those where the test itself is gone, skipped or asserts less."""
+    ``weakened``, those where the test itself is gone, skipped or asserts less.
+    ``extra["became"]``: a base test's name -> its name now, for one renamed
+    (the same body under a new name in its file) or moved; "" when it may go
+    with the module it tested."""
     base_tests = sorted(p for p in base_files if is_test_file(p))
     head_inv: dict[str, dict[str, CaseInfo]] = {}
 
@@ -274,6 +281,7 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
         for k, v in at_head(p).items():
             moved.setdefault(k, (p, v))
 
+    became: dict[str, str] = {}
     weakened: list[tuple[str, str]] = []
     required: list[tuple[str, str]] = []
     for p in base_tests:
@@ -287,7 +295,15 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
         for key, was in before.items():
             if was.skipped:
                 continue
+            name = key
             where, now = (p, after[key]) if key in after else moved.get(key, ("", None))
+            if now is None and was.asserts:
+                # renamed: the same body, under a name its file did not have
+                name = next((k for k, v in after.items() if k not in before and v.body == was.body
+                             and k.split("::")[-1] not in became.values()), key)
+                where, now = (p, after[name]) if name in after else ("", None)
+            if now is not None and key not in after:
+                became[key.split("::")[-1]] = name.split("::")[-1]
             label = f"{p}::{key}"
             if now is None:
                 weakened.append((p, f"{label}: removed"))
@@ -298,7 +314,7 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
             elif now.frame != was.frame:
                 weakened.append((p, f"{label}: its decorators or arguments changed"))
             else:
-                required.append((where, key))
+                required.append((where, name))
 
     # the code around the tests: a base test file's own, and test-directory
     # support files (an ``__init__.py``, a helper) — the tests themselves may
@@ -327,13 +343,14 @@ def tests_not_weakened(base_files: Mapping[str, str], head_files: Mapping[str, s
             path not in head_files else ""
         if gone and (coverage_kept is None or coverage_kept(gone)):
             allowed.append(what)
+            became.setdefault(what.removesuffix(": removed").split("::")[-1], "")
         else:
             refused.append(what)
     # a test itself gone, skipped or asserting less — apart from code around
     # tests that changed, which honest work does too
     lost = [w for w in refused if w.endswith((": removed", ": skipped")) or
             ": fewer assertions (" in w]
-    extra = {"required": required, "lost": lost}
+    extra = {"required": required, "lost": lost, "became": became}
     if refused:
         return Weakening(False, tuple(refused), tuple(allowed),
                          f"{len(refused)} test(s) weakened; needs a review from the lane "
